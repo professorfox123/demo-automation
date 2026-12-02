@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>অর্ডারসাথী</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+/* Layout: one calm column; headline top-left, then a two-up stage (phone chat + live order board), then plain sections. */
+:root {
+  --bg: #F5F7F3; --surface: #FFFFFF; --surface2: #E9F0EB; --fg: #14231F; --muted: #51635E; --line: #D3DDD7;
+  --accent: #0B6B5D; --accent-fg: #FFFFFF; --warm: #C2410C; --warm-bg: #FCE9DC;
+  --good: #1B7F4B; --good-bg: #DDF1E5; --info: #1F5FA8; --info-bg: #DEEBF8;
+  --font-display: "Anek Bangla", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-body: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1815; --surface: #15231F; --surface2: #1D2F29; --fg: #E7F0EC; --muted: #9DB2AB; --line: #2A3D37;
+    --accent: #3CC4A8; --accent-fg: #06201A; --warm: #FF9A62; --warm-bg: #3A2418;
+    --good: #5FD592; --good-bg: #17301F; --info: #7FB5F0; --info-bg: #172A40; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1815; --surface: #15231F; --surface2: #1D2F29; --fg: #E7F0EC; --muted: #9DB2AB; --line: #2A3D37;
+  --accent: #3CC4A8; --accent-fg: #06201A; --warm: #FF9A62; --warm-bg: #3A2418;
+  --good: #5FD592; --good-bg: #17301F; --info: #7FB5F0; --info-bg: #172A40; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.25; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+section { padding-block: 56px; }
+.eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.sec-h { font-size: clamp(26px, 4vw, 36px); font-weight: 700; margin-top: 6px; }
+.sec-p { color: var(--muted); max-width: 60ch; margin-top: 10px; }
+
+/* header */
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 22px; text-decoration: none; color: var(--fg); }
+.logo svg { width: 34px; height: 34px; }
+nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+nav a { color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500; }
+nav a:hover { color: var(--fg); }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.lang button { border: 0; background: transparent; padding: 5px 13px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+@media (max-width: 720px) { nav a { display: none; } }
+
+/* hero */
+.hero { padding-top: 28px; padding-bottom: 36px; }
+.demo-tag { display: inline-block; font-size: 13px; font-weight: 600; color: var(--warm); background: var(--warm-bg); padding: 3px 12px; border-radius: 999px; }
+.hero h1 { font-size: clamp(34px, 6.4vw, 64px); font-weight: 800; margin-top: 16px; max-width: 16ch; letter-spacing: -.01em; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p.lead { font-size: 19px; color: var(--muted); max-width: 54ch; margin-top: 18px; }
+.cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.btn { display: inline-block; border-radius: 10px; padding: 12px 22px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); }
+.btn.ghost { color: var(--accent); background: transparent; }
+
+/* stage */
+.stage { display: grid; grid-template-columns: minmax(0, 370px) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 28px; }
+@media (max-width: 700px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 30px; padding: 10px; width: 100%; max-width: 370px; margin-inline: auto; box-shadow: 0 14px 40px rgba(10, 40, 34, .12); }
+.phone-in { background: var(--bg); border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; height: 560px; }
+.chat-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; }
+.chat-top b { display: block; font-size: 15px; line-height: 1.2; }
+.chat-top small { color: var(--good); font-size: 12px; }
+.chat-log { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+.msg { max-width: 82%; padding: 9px 13px; border-radius: 16px; font-size: 15px; line-height: 1.5; animation: pop .25s ease-out; word-break: break-word; }
+.msg.ai { white-space: pre-line; align-self: flex-start; background: var(--surface2); border-bottom-left-radius: 4px; }
+.msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 4px; }
+.msg .cap { margin-top: 6px; }
+.photo { background: color-mix(in srgb, var(--accent-fg) 14%, transparent); border-radius: 10px; display: grid; place-items: center; padding: 8px; }
+.photo svg { width: 120px; height: 110px; }
+.voice { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.voice .play { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fg); color: var(--accent); display: grid; place-items: center; flex: none; }
+.voice .bars { display: flex; align-items: center; gap: 2px; height: 22px; flex: 1; }
+.voice .bars i { width: 3px; border-radius: 2px; background: currentColor; opacity: .75; }
+.voice time { font-size: 12px; font-variant-numeric: tabular-nums; }
+.transcript { font-size: 12.5px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed color-mix(in srgb, currentColor 40%, transparent); opacity: .9; }
+.typing { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.chat-foot { padding: 10px 12px; background: var(--surface); border-top: 1px solid var(--line); }
+.chip { width: 100%; text-align: left; border: 1.5px dashed var(--accent); background: transparent; color: var(--fg); border-radius: 12px; padding: 9px 12px; font-size: 14px; line-height: 1.45; }
+.chip small { display: block; color: var(--accent); font-weight: 600; font-size: 12px; }
+.chip:hover { background: var(--surface2); }
+.chip:disabled { opacity: .5; cursor: default; }
+
+/* board */
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px; min-width: 0; }
+.board-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.board-h h3 { font-size: 20px; font-weight: 700; }
+.sample { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
+.stat { background: var(--surface2); border-radius: 12px; padding: 12px 14px; }
+.stat span { font-size: 13px; color: var(--muted); }
+.stat b { display: block; font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.orders { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; }
+.orders li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+.orders li.fresh { animation: fresh 2.4s ease-out; border-radius: 10px; }
+@keyframes fresh { 0% { background: var(--good-bg); transform: translateX(-10px); opacity: 0; } 15% { opacity: 1; transform: none; } 100% { background: transparent; } }
+.orders .who { font-weight: 600; }
+.orders .what { color: var(--muted); font-size: 14px; }
+.orders .amt { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pill { justify-self: end; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.pill.confirmed { background: var(--good-bg); color: var(--good); }
+.pill.courier { background: var(--info-bg); color: var(--info); }
+.pill.new { background: var(--warm-bg); color: var(--warm); }
+.empty-hint { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+/* chat extras */
+[hidden] { display: none !important; }
+.cart { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface2); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; }
+.cart span { min-width: 0; overflow-wrap: anywhere; }
+.cart button { flex: none; border: 0; background: var(--accent); color: var(--accent-fg); border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 14px; }
+.chip { margin-bottom: 8px; }
+.composer { display: flex; gap: 8px; }
+.composer input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; }
+.composer button { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; }
+.composer button:disabled, .cart button:disabled { opacity: .5; cursor: default; }
+.msg.ai.wide { background: transparent; padding: 0; max-width: 100%; white-space: normal; border-radius: 0; }
+.cards { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+.card { flex: none; width: 148px; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.card .art { background: #FBF3E0; border-radius: 10px; display: grid; place-items: center; height: 70px; margin-bottom: 6px; }
+.card .art svg { width: 56px; height: 56px; }
+.card b { font-size: 15px; }
+.card .pr { font-size: 14px; font-variant-numeric: tabular-nums; }
+.card small { color: var(--good); font-size: 12px; }
+.stp { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; background: var(--surface2); border-radius: 999px; padding: 3px; }
+.stp button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface); color: var(--fg); font-size: 18px; line-height: 1; }
+.stp span { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; }
+.alert { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; background: var(--warm-bg); color: var(--warm); border-radius: 12px; padding: 10px 12px; margin-top: 14px; font-size: 14px; }
+.toast { display: flex; gap: 10px; justify-content: space-between; align-items: center; background: var(--info-bg); color: var(--info); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+.alert button, .toast button { flex: none; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.filters { display: flex; gap: 8px; overflow-x: auto; margin-top: 14px; padding-bottom: 2px; }
+.filters button { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.orders .rt { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.act { margin-top: 4px; border: 1px solid var(--accent); background: transparent; color: var(--accent); border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.pill.delivered { background: var(--surface2); color: var(--muted); }
+.stats { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.stat { padding: 10px 12px; }
+.stat b { font-size: 22px; }
+
+/* features */
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; }
+.feat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.feat svg { width: 28px; height: 28px; color: var(--accent); }
+.feat h3 { font-size: 18px; margin-top: 12px; font-weight: 700; }
+.feat p { color: var(--muted); font-size: 15px; margin-top: 6px; }
+
+/* how */
+.steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; counter-reset: s; }
+.steps li { counter-increment: s; border-top: 2px solid var(--accent); padding-top: 14px; }
+.steps li::before { content: counter(s, decimal); font-family: var(--font-display); font-weight: 800; font-size: 30px; color: var(--accent); }
+.steps h3 { font-size: 19px; font-weight: 700; }
+.steps p { color: var(--muted); margin-top: 6px; font-size: 15px; }
+
+
+/* faq */
+.faq { margin-top: 24px; max-width: 760px; }
+details { border-top: 1px solid var(--line); padding: 14px 0; }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+details p { color: var(--muted); margin-top: 8px; }
+
+/* contact */
+.contact { background: var(--accent); color: var(--accent-fg); border-radius: 22px; padding: 36px 28px; }
+.contact h2 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; }
+.contact p { margin-top: 8px; max-width: 56ch; opacity: .92; }
+.ctc { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.ctc div { background: color-mix(in srgb, var(--accent-fg) 16%, transparent); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ctc code { font-family: var(--font-body); font-weight: 600; user-select: all; overflow-wrap: anywhere; }
+.ctc button { border: 0; background: var(--accent-fg); color: var(--accent); border-radius: 8px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+footer { padding-block: 28px 40px; color: var(--muted); font-size: 14px; }
+@media (max-width: 700px) {
+  section { padding-block: 40px; }
+  .hero .btn { flex: 1 1 100%; text-align: center; padding: 14px 22px; }
+  .phone { background: transparent; border: 0; box-shadow: none; padding: 0; max-width: none; }
+  .phone-in { height: min(640px, calc(100vh - 120px)); height: min(640px, calc(100svh - 120px)); min-height: 460px; border: 1px solid var(--line); border-radius: 18px; }
+  .msg { font-size: 16px; max-width: 88%; }
+  .chip { padding: 8px 14px; font-size: 15px; min-height: 48px; }
+  .board { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<style>:root{color-scheme:light dark}body{margin:0}</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="অর্ডারসাথী">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><path d="M10 13.5A3.5 3.5 0 0 1 13.5 10h13a3.5 3.5 0 0 1 3.5 3.5v8a3.5 3.5 0 0 1-3.5 3.5H19l-5.5 5v-5h0A3.5 3.5 0 0 1 10 21.5z" fill="var(--accent-fg)"/><circle cx="16" cy="17.5" r="1.6" fill="var(--accent)"/><circle cx="20" cy="17.5" r="1.6" fill="var(--accent)"/><circle cx="24" cy="17.5" r="1.6" fill="var(--accent)"/></svg>
+      <span data-i="brand"></span>
+    </a>
+    <nav>
+      <a href="#demo" data-i="nav_demo"></a>
+      <a href="#features" data-i="nav_features"></a>
+      <a href="#how" data-i="nav_how"></a>
+      <a href="#faq" data-i="nav_faq"></a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" id="l-bn" aria-pressed="true">বাংলা</button>
+        <button type="button" id="l-en" aria-pressed="false">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="demo-tag" data-i="tag"></span>
+    <h1 data-i-html="hero_h"></h1>
+    <p class="lead" data-i="hero_p"></p>
+    <div class="cta-row">
+      <a class="btn primary" href="#demo" data-i="cta1"></a>
+      <a class="btn ghost" href="#contact" data-i="cta2"></a>
+    </div>
+  </div>
+
+  <section id="demo" style="padding-top:20px">
+    <div class="wrap">
+      <div class="eyebrow" data-i="demo_eyebrow"></div>
+      <h2 class="sec-h" data-i="demo_h"></h2>
+      <p class="sec-p" data-i="demo_p"></p>
+      <div class="stage">
+        <div class="phone">
+          <div class="phone-in">
+            <div class="chat-top">
+              <div class="avatar" aria-hidden="true">প</div>
+              <div><b data-i="shop"></b><small data-i="online"></small></div>
+            </div>
+            <div class="chat-log" id="log" aria-live="polite"></div>
+            <div class="chat-foot">
+              <div class="cart" id="cart" hidden><span id="cart-t"></span><button type="button" id="checkout"></button></div>
+              <button type="button" class="chip" id="chip"></button>
+              <form class="composer" id="composer" autocomplete="off">
+                <input id="msg" type="text" enterkeyhint="send" maxlength="200">
+                <button type="submit" id="sendbtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="board">
+          <div class="board-h"><h3 data-i="board_h"></h3><span class="sample" data-i="sample"></span></div>
+          <div class="stats">
+            <div class="stat"><span data-i="s_orders"></span><b id="n-orders">0</b></div>
+            <div class="stat"><span data-i="s_new"></span><b id="n-new">0</b></div>
+            <div class="stat"><span data-i="s_total"></span><b id="n-total">0</b></div>
+          </div>
+          <div class="alert" id="alert" hidden><span><b data-i="alert_h"></b> <span id="alert-t"></span></span><button type="button" id="alert-ok" data-i="alert_ok"></button></div>
+          <div class="filters" id="filters" role="group"></div>
+          <ul class="orders" id="orders"></ul>
+          <div class="toast" id="toast" hidden><span id="toast-t"></span><button type="button" id="toast-go"></button></div>
+          <p class="empty-hint" data-i="board_hint"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="eyebrow" data-i="f_eyebrow"></div>
+      <h2 class="sec-h" data-i="f_h"></h2>
+      <div class="grid3">
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><h3 data-i="f1h"></h3><p data-i="f1p"></p></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><h3 data-i="f2h"></h3><p data-i="f2p"></p></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><h3 data-i="f3h"></h3><p data-i="f3p"></p></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><h3 data-i="f4h"></h3><p data-i="f4p"></p></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg><h3 data-i="f5h"></h3><p data-i="f5p"></p></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg><h3 data-i="f6h"></h3><p data-i="f6p"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" style="background:var(--surface2)">
+    <div class="wrap">
+      <div class="eyebrow" data-i="h_eyebrow"></div>
+      <h2 class="sec-h" data-i="h_h"></h2>
+      <ol class="steps">
+        <li><h3 data-i="h1h"></h3><p data-i="h1p"></p></li>
+        <li><h3 data-i="h2h"></h3><p data-i="h2p"></p></li>
+        <li><h3 data-i="h3h"></h3><p data-i="h3p"></p></li>
+      </ol>
+    </div>
+  </section>
+
+
+  <section id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="eyebrow" data-i="q_eyebrow"></div>
+      <h2 class="sec-h" data-i="q_h"></h2>
+      <div class="faq" id="faq-list"></div>
+    </div>
+  </section>
+
+  <section id="contact" style="padding-top:0">
+    <div class="wrap">
+      <div class="contact">
+        <h2 data-i="c_h"></h2>
+        <p data-i="c_p"></p>
+        <div class="ctc">
+          <div><span data-i="c_wa"></span><code>01XXX-XXXXXX</code><button type="button" data-copy="01XXX-XXXXXX" data-i="copy"></button></div>
+          <div><span data-i="c_mail"></span><code>hello@yourdomain.com</code><button type="button" data-copy="hello@yourdomain.com" data-i="copy"></button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap" data-i="foot"></div></footer>
+
+<script>
+(function () {
+  var T = {
+    bn: {
+      brand: "অর্ডারসাথী", nav_demo: "ডেমো", nav_features: "ফিচার", nav_how: "কীভাবে কাজ করে", nav_faq: "প্রশ্নোত্তর",
+      tag: "ডেমো ভার্সন",
+      hero_h: "মেসেজ থেকে অর্ডার, <em>বাংলায়</em>, দিন-রাত",
+      hero_p: "আপনার ফেসবুক পেজের ইনবক্সে কাস্টমার দাম, সাইজ বা ডেলিভারি জানতে চাইলে অর্ডারসাথী বাংলায় উত্তর দেয়, ঠিকানা নেয় আর অর্ডার কনফার্ম করে।",
+      cta1: "ডেমো চালান", cta2: "যোগাযোগ করুন",
+      demo_eyebrow: "লাইভ ডেমো", demo_h: "নিজে চেষ্টা করুন", demo_p: "নিচের চ্যাটে কাস্টমারের মেসেজ পাঠান। অর্ডার কনফার্ম হলেই অর্ডার বোর্ডে নতুন অর্ডার উঠবে।",
+      shop: "পাবনা সুইটস (নমুনা পেজ)", online: "সক্রিয়",
+      board_h: "আজকের অর্ডার", sample: "নমুনা তথ্য", s_orders: "মোট অর্ডার", s_total: "মোট টাকা",
+      board_hint: "চ্যাট শেষ করলে এখানে নতুন অর্ডার যোগ হবে।",
+      chip_send: "পাঠান", chip_again: "আবার শুরু করুন", chip_done: "ডেমো শেষ। আবার দেখতে ক্লিক করুন।",
+      st_confirmed: "কনফার্মড", st_courier: "কুরিয়ারে", st_new: "নতুন",
+      voice_label: "ভয়েস মেসেজ", voice_ai: "অর্ডারসাথী যা বুঝেছে:",
+      f_eyebrow: "ফিচার", f_h: "একজন মডারেটরের কাজ, আপনার ইনবক্সে",
+      f1h: "বাংলায় উত্তর", f1p: "দাম, সাইজ, স্টক ও ডেলিভারির প্রশ্নে স্বাভাবিক বাংলায় রিপ্লাই।",
+      f2h: "ভয়েস মেসেজ বোঝে", f2p: "কাস্টমার ভয়েস পাঠালে লেখায় রূপান্তর করে উত্তর দেয়।",
+      f3h: "ছবি দেখে প্রোডাক্ট চেনা", f3p: "লাইভ বা পোস্টের স্ক্রিনশট পাঠালে কোন প্রোডাক্ট তা মিলিয়ে নেয়।",
+      f4h: "ক্যাশ অন ডেলিভারি অর্ডার", f4p: "নাম, ফোন আর ঠিকানা নিয়ে অর্ডার কনফার্ম করে।",
+      f5h: "অর্ডার বোর্ড", f5p: "সব অর্ডার এক জায়গায়, স্ট্যাটাসসহ।",
+      f6h: "কুরিয়ার ও স্টক", f6p: "অর্ডার কুরিয়ারে পাঠানো ও স্টক মেলানোর জন্য প্রস্তুত করা।",
+      h_eyebrow: "প্রক্রিয়া", h_h: "তিন ধাপে চালু",
+      h1h: "পেজ কানেক্ট করুন", h1p: "আপনার ফেসবুক পেজ বা হোয়াটসঅ্যাপ নম্বর যুক্ত করুন।",
+      h2h: "প্রোডাক্ট শেখান", h2p: "দাম, সাইজ, ডেলিভারি চার্জ আর নিয়ম একবার লিখে দিন।",
+      h3h: "অর্ডার আসুক", h3p: "অর্ডারসাথী উত্তর দেয়, আপনি বোর্ডে অর্ডার দেখে প্যাক করেন।",
+      q_eyebrow: "প্রশ্নোত্তর", q_h: "সাধারণ জিজ্ঞাসা",
+      c_h: "আপনার পেজে চালিয়ে দেখতে চান?", c_p: "আপনার ব্যবসার ধরন জানান। আমরা আপনার প্রোডাক্ট দিয়ে একটি ডেমো সাজিয়ে দেখাব।",
+      c_wa: "হোয়াটসঅ্যাপ", c_mail: "ইমেইল", copy: "কপি", copied: "কপি হয়েছে",
+      foot: "অর্ডারসাথী ডেমো। এখানকার নাম, অর্ডার ও দাম নমুনা।",
+      faq: [
+        ["কোন প্ল্যাটফর্মে চলবে?", "ফেসবুক মেসেঞ্জার আর হোয়াটসঅ্যাপের জন্য পরিকল্পিত।"],
+        ["AI উত্তর দিতে না পারলে কী হবে?", "জটিল প্রশ্ন আপনার টিমের কাছে হস্তান্তর করা যায়, যাতে কাস্টমার অপেক্ষায় না থাকে।"],
+        ["আমার প্রোডাক্টের তথ্য কীভাবে দেব?", "দাম, সাইজ ও নিয়মকানুন একটি ফর্মে লিখলেই হয়। প্রযুক্তিগত জ্ঞান লাগে না।"],
+        ["ফ্রি ট্রায়াল আছে?", "যোগাযোগ করুন, আমরা আপনার জন্য ট্রায়ালের ব্যবস্থা জানাব।"]
+      ],
+      samples: [
+        { id: "a", who: "ফারজানা আক্তার", what: "রসগোল্লা × ২ কেজি", amt: 1400, st: "confirmed" },
+        { id: "b", who: "সুমন দাস", what: "মিষ্টি দই × ২ কেজি", amt: 640, st: "courier" }
+      ] 
+    },
+    en: {
+      brand: "OrderShathi", nav_demo: "Demo", nav_features: "Features", nav_how: "How it works", nav_faq: "FAQ",
+      tag: "Demo version",
+      hero_h: "From message to order, in <em>Bangla</em>, day and night",
+      hero_p: "When a customer asks about price, size or delivery in your Facebook page inbox, OrderShathi replies in Bangla, collects the address and confirms the order.",
+      cta1: "Run the demo", cta2: "Contact us",
+      demo_eyebrow: "Live demo", demo_h: "Try it yourself", demo_p: "Send the customer's messages in the chat below. When the order is confirmed, it appears on the order board.",
+      shop: "Pabna Sweets (sample page)", online: "Active now",
+      board_h: "Today's orders", sample: "Sample data", s_orders: "Total orders", s_total: "Total amount",
+      board_hint: "Finish the chat and the new order will appear here.",
+      chip_send: "Send", chip_again: "Start again", chip_done: "Demo finished. Click to replay.",
+      st_confirmed: "Confirmed", st_courier: "With courier", st_new: "New",
+      voice_label: "Voice message", voice_ai: "What OrderShathi understood:",
+      f_eyebrow: "Features", f_h: "A moderator's work, inside your inbox",
+      f1h: "Replies in Bangla", f1p: "Natural Bangla answers about price, size, stock and delivery.",
+      f2h: "Understands voice messages", f2p: "Turns a customer's voice note into text and replies to it.",
+      f3h: "Recognises products from photos", f3p: "Matches a screenshot from a live or a post to the right product.",
+      f4h: "Cash on delivery orders", f4p: "Takes name, phone and address, then confirms the order.",
+      f5h: "Order board", f5p: "Every order in one place, with its status.",
+      f6h: "Courier and stock", f6p: "Prepare orders for courier handover and stock matching.",
+      h_eyebrow: "Process", h_h: "Live in three steps",
+      h1h: "Connect your page", h1p: "Link your Facebook page or WhatsApp number.",
+      h2h: "Teach your products", h2p: "Write prices, sizes, delivery charges and rules once.",
+      h3h: "Orders arrive", h3p: "OrderShathi replies; you see orders on the board and pack them.",
+      q_eyebrow: "FAQ", q_h: "Common questions",
+      c_h: "Want to see it on your own page?", c_p: "Tell us what you sell. We will set up a demo with your own products.",
+      c_wa: "WhatsApp", c_mail: "Email", copy: "Copy", copied: "Copied",
+      foot: "OrderShathi demo. Names, orders and prices shown here are samples.",
+      faq: [
+        ["Which platforms does it work on?", "It is planned for Facebook Messenger and WhatsApp."],
+        ["What if the AI cannot answer?", "Difficult questions can be handed over to your team so the customer is not left waiting."],
+        ["How do I give it my product details?", "Write prices, sizes and rules into a form. No technical knowledge needed."],
+        ["Is there a free trial?", "Get in touch and we will share the trial options for you."]
+      ],
+      samples: [
+        { id: "a", who: "Farzana Akter", what: "Rasgulla × 2 kg", amt: 1400, st: "confirmed" },
+        { id: "b", who: "Sumon Das", what: "Sweet yogurt × 2 kg", amt: 640, st: "courier" }
+      ] 
+    }
+  };
+
+  Object.assign(T.bn, {
+    board_hint: "চ্যাট থেকে অর্ডার এলে এখানে যোগ হবে। স্ট্যাটাস বদলাতে লাইনের বাটনে চাপুন।",
+    s_new: "নতুন অর্ডার", st_delivered: "ডেলিভারড",
+    flt_all: "সব", act_new: "কনফার্ম করুন", act_confirmed: "কুরিয়ারে দিন", act_courier: "ডেলিভারড করুন",
+    ph_input: "মেসেজ লিখুন", send_aria: "পাঠান", checkout: "অর্ডার করুন",
+    alert_h: "মালিকের সাহায্য দরকার:", alert_ok: "দেখেছি", toast_go: "চ্যাটে দেখুন",
+    demo_p: "নিচের চ্যাটে কাস্টমারের মতো মেসেজ লিখুন বা সাজেশনে চাপুন। মিষ্টি বাছাই করে অর্ডার দিলে অর্ডার বোর্ডে নতুন অর্ডার উঠবে।"
+  });
+  Object.assign(T.en, {
+    board_hint: "Orders from the chat appear here. Tap the button on a row to change its status.",
+    s_new: "New orders", st_delivered: "Delivered",
+    flt_all: "All", act_new: "Confirm", act_confirmed: "Send by courier", act_courier: "Mark delivered",
+    ph_input: "Type a message", send_aria: "Send", checkout: "Place order",
+    alert_h: "Owner's help needed:", alert_ok: "Seen", toast_go: "See in chat",
+    demo_p: "Type a message like a customer would, or tap the suggestion. Pick sweets and place an order, and it appears on the order board."
+  });
+
+  var lang = "bn", step = 0, busy = false, orders = [], cart = {}, awaiting = false, asked = false, flt = "all", seq = 0, toastTimer = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var log = $("log"), chip = $("chip");
+  var ITEMS = [
+    { id: "sandesh", bn: "সন্দেশ", en: "Sandesh", price: 900, rx: /সন্দেশ|sandesh/i },
+    { id: "rasgulla", bn: "রসগোল্লা", en: "Rasgulla", price: 700, rx: /রসগোল্লা|rasgulla|rosogolla/i },
+    { id: "chomchom", bn: "চমচম", en: "Chomchom", price: 800, rx: /চমচম|chomchom|cham ?cham/i },
+    { id: "doi", bn: "মিষ্টি দই", en: "Sweet yogurt", price: 320, rx: /দই|\bdoi\b|yogh?urt|curd/i }
+  ];
+  var SHIP = { pabna: 50, courier: 120 };
+  var NEXT = { "new": "confirmed", confirmed: "courier", courier: "delivered" };
+  var ART = {
+    sandesh: '<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="7" y="16" width="42" height="26" rx="7" fill="#F3E3C3" stroke="#8A6D3B" stroke-width="2"/><circle cx="28" cy="29" r="4.5" fill="#7A9A4A"/></svg>',
+    rasgulla: '<svg viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="40" rx="22" ry="8" fill="#F2D9A0" stroke="#8A6D3B" stroke-width="2"/><circle cx="20" cy="30" r="11" fill="#FFFDF6" stroke="#8A6D3B" stroke-width="2"/><circle cx="36" cy="32" r="10" fill="#FFFDF6" stroke="#8A6D3B" stroke-width="2"/></svg>',
+    chomchom: '<svg viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="30" rx="22" ry="12" fill="#C98B4B" stroke="#7A4F22" stroke-width="2"/><path d="M12 30h32" stroke="#E8C08A" stroke-width="2"/></svg>',
+    doi: '<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M12 20h32l-4 26H16z" fill="#F6EBD3" stroke="#8A6D3B" stroke-width="2" stroke-linejoin="round"/><ellipse cx="28" cy="20" rx="16" ry="4" fill="#FFFDF6" stroke="#8A6D3B" stroke-width="2"/></svg>'
+  };
+  function t(k) { return T[lang][k]; }
+  function L(b, e) { return lang === "bn" ? b : e; }
+  function KG() { return L("কেজি", "kg"); }
+  function nm(it) { return it[lang]; }
+  function fmt(n) { return n.toLocaleString(lang === "bn" ? "bn-BD" : "en-US", { maximumFractionDigits: 1 }); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function toNum(s) { return parseFloat(String(s).replace(/[০-৯]/g, function (d) { return "০১২৩৪৫৬৭৮৯".indexOf(d); })); }
+  function cartItems() { return ITEMS.filter(function (it) { return (cart[it.id] || 0) > 0; }); }
+  function cartTotal() { return cartItems().reduce(function (a, it) { return a + cart[it.id] * it.price; }, 0); }
+  function cartText() { return cartItems().map(function (it) { return nm(it) + " " + fmt(cart[it.id]) + " " + KG(); }).join(", "); }
+
+  function applyText() {
+    document.documentElement.lang = lang === "bn" ? "bn" : "en";
+    document.querySelectorAll("[data-i]").forEach(function (n) { n.textContent = t(n.getAttribute("data-i")); });
+    document.querySelectorAll("[data-i-html]").forEach(function (n) { n.innerHTML = t(n.getAttribute("data-i-html")); });
+    var fl = $("faq-list"); fl.textContent = "";
+    t("faq").forEach(function (q) {
+      var d = el("details"); d.appendChild(el("summary", "", q[0])); d.appendChild(el("p", "", q[1])); fl.appendChild(d);
+    });
+    $("l-bn").setAttribute("aria-pressed", lang === "bn");
+    $("l-en").setAttribute("aria-pressed", lang === "en");
+    $("msg").placeholder = t("ph_input");
+    $("msg").setAttribute("aria-label", t("ph_input"));
+    $("sendbtn").setAttribute("aria-label", t("send_aria"));
+  }
+
+  /* ---------- order board ---------- */
+  function renderBoard(freshId) {
+    var ul = $("orders"); ul.textContent = "";
+    var total = 0, nNew = 0, counts = { all: orders.length, "new": 0, confirmed: 0, courier: 0, delivered: 0 };
+    orders.forEach(function (o) { total += o.amt; counts[o.st]++; });
+    nNew = counts["new"];
+    orders.filter(function (o) { return flt === "all" || o.st === flt; }).forEach(function (o) {
+      var li = el("li", o.id === freshId ? "fresh" : "");
+      var left = el("div"); left.appendChild(el("div", "who", o.who)); left.appendChild(el("div", "what", o.what));
+      var right = el("div", "rt"); right.appendChild(el("div", "amt", "৳" + fmt(o.amt)));
+      right.appendChild(el("span", "pill " + o.st, t("st_" + o.st)));
+      if (NEXT[o.st]) {
+        var b = el("button", "act", t("act_" + o.st)); b.type = "button"; b.setAttribute("data-adv", o.id); right.appendChild(b);
+      }
+      li.appendChild(left); li.appendChild(right); ul.appendChild(li);
+    });
+    $("n-orders").textContent = fmt(orders.length);
+    $("n-total").textContent = "৳" + fmt(total);
+    $("n-new").textContent = fmt(nNew);
+    var f = $("filters"); f.textContent = "";
+    ["all", "new", "confirmed", "courier", "delivered"].forEach(function (k) {
+      var b = el("button", "", (k === "all" ? t("flt_all") : t("st_" + k)) + " (" + fmt(counts[k]) + ")");
+      b.type = "button"; b.setAttribute("data-flt", k); b.setAttribute("aria-pressed", String(flt === k)); f.appendChild(b);
+    });
+  }
+
+  function showToast(msg) {
+    $("toast-t").textContent = msg; $("toast-go").textContent = t("toast_go"); $("toast").hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { $("toast").hidden = true; }, 6000);
+  }
+
+  async function advance(id) {
+    var o = orders.filter(function (x) { return x.id === id; })[0];
+    if (!o || !NEXT[o.st]) return;
+    o.st = NEXT[o.st]; renderBoard();
+    if (o.chat) {
+      showToast(L("কাস্টমারকে মেসেজ পাঠানো হয়েছে।", "A message was sent to the customer."));
+      while (busy) await sleep(300);
+      var msg = {
+        confirmed: L("আপনার অর্ডার প্রস্তুত করা হচ্ছে। শীঘ্রই পাঠানো হবে।", "Your order is being prepared. It will be sent soon."),
+        courier: o.pabna ? L("আমাদের ডেলিভারি ম্যান আপনার অর্ডার নিয়ে রওনা দিয়েছে।", "Our delivery person has left with your order.")
+                         : L("আপনার অর্ডার কুরিয়ারে পাঠানো হয়েছে। ট্র্যাকিং নম্বর: PS-1042 (নমুনা)।", "Your order has been handed to the courier. Tracking number: PS-1042 (sample)."),
+        delivered: L("আপনার অর্ডার পৌঁছে গেছে। ধন্যবাদ, আবার অর্ডার করবেন!", "Your order has arrived. Thank you, please order again!")
+      }[o.st];
+      await aiSay([L("অর্ডার আপডেট: ", "Order update: ") + msg]);
+    }
+  }
+
+  /* ---------- chat pieces ---------- */
+  function kurta() {
+    return '<svg viewBox="0 0 120 110" aria-hidden="true"><rect x="10" y="44" width="100" height="56" rx="6" fill="#E7C98F" stroke="#8A6D3B" stroke-width="2"/><rect x="6" y="30" width="108" height="18" rx="5" fill="#F3E3C3" stroke="#8A6D3B" stroke-width="2"/><circle cx="34" cy="72" r="13" fill="#FFF7E6" stroke="#8A6D3B" stroke-width="2"/><circle cx="60" cy="72" r="13" fill="#FFF7E6" stroke="#8A6D3B" stroke-width="2"/><circle cx="86" cy="72" r="13" fill="#FFF7E6" stroke="#8A6D3B" stroke-width="2"/><circle cx="34" cy="72" r="3" fill="#8A6D3B"/><circle cx="60" cy="72" r="3" fill="#8A6D3B"/><circle cx="86" cy="72" r="3" fill="#8A6D3B"/></svg>';
+  }
+
+  function meBubble(m) {
+    var b = el("div", "msg me");
+    if (m.photo) { var p = el("div", "photo"); p.innerHTML = kurta(); b.appendChild(p); b.appendChild(el("div", "cap", m.text)); }
+    else if (m.voice) {
+      var v = el("div", "voice");
+      var pl = el("span", "play"); pl.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg>'; v.appendChild(pl);
+      var bars = el("span", "bars"); [8, 14, 20, 12, 18, 9, 16, 22, 11, 15, 8, 13, 19, 10, 7].forEach(function (h) { var i = el("i"); i.style.height = h + "px"; bars.appendChild(i); }); v.appendChild(bars);
+      v.appendChild(el("time", "", m.dur)); b.appendChild(v);
+      b.setAttribute("aria-label", t("voice_label"));
+      b.appendChild(el("div", "transcript", t("voice_ai") + " " + m.transcript));
+    } else b.textContent = m.text;
+    return b;
+  }
+
+  function menuNode() {
+    var wrap = el("div", "msg ai wide"), sc = el("div", "cards");
+    ITEMS.forEach(function (it) {
+      var c = el("div", "card"), art = el("div", "art"); art.innerHTML = ART[it.id];
+      c.appendChild(art); c.appendChild(el("b", "", nm(it)));
+      c.appendChild(el("span", "pr", "৳" + fmt(it.price) + "/" + KG()));
+      c.appendChild(el("small", "", L("স্টকে আছে", "In stock")));
+      var s = el("div", "stp");
+      var mi = el("button", "", "−"); mi.type = "button"; mi.setAttribute("data-step", it.id + ":-1"); mi.setAttribute("aria-label", L("কমান", "Less"));
+      var q = el("span", "", fmt(cart[it.id] || 0)); q.setAttribute("data-q", it.id);
+      var pl = el("button", "", "+"); pl.type = "button"; pl.setAttribute("data-step", it.id + ":1"); pl.setAttribute("aria-label", L("বাড়ান", "More"));
+      s.appendChild(mi); s.appendChild(q); s.appendChild(pl); c.appendChild(s); sc.appendChild(c);
+    });
+    wrap.appendChild(sc); return wrap;
+  }
+
+  function updateCart() {
+    var n = cartItems().length;
+    $("cart").hidden = n === 0;
+    $("cart-t").textContent = L("কার্ট: ", "Cart: ") + cartText() + " · ৳" + fmt(cartTotal());
+    $("checkout").textContent = t("checkout");
+    document.querySelectorAll("[data-q]").forEach(function (s) { s.textContent = fmt(cart[s.getAttribute("data-q")] || 0); });
+  }
+
+  function scrollDown() { log.scrollTop = log.scrollHeight; }
+
+  async function aiSay(parts) {
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], ty = el("div", "msg ai"), d = el("span", "typing"); d.innerHTML = "<i></i><i></i><i></i>"; ty.appendChild(d);
+      log.appendChild(ty); scrollDown();
+      await sleep(800 + Math.min((typeof p === "string" ? p.length : 40) * 10, 900));
+      if (typeof p === "string") ty.textContent = p; else log.replaceChild(p, ty);
+      scrollDown(); await sleep(200);
+    }
+  }
+
+  /* ---------- reply logic (scripted, no backend) ---------- */
+  function parseQty(text) {
+    var parts = text.split(/[,।;+\n?!]| আর | এবং | and /i), found = false;
+    parts.forEach(function (p) {
+      var m = p.match(/([0-9০-৯]+(?:\.[0-9০-৯]+)?)\s*(?:কেজি|কেজী|কিলো|kg|kilo)/i), q = null;
+      if (m) q = toNum(m[1]); else if (/আধা|half/i.test(p)) q = 0.5;
+      if (q == null || isNaN(q)) return;
+      ITEMS.forEach(function (it) { if (it.rx.test(p)) { cart[it.id] = Math.min(q, 99); found = true; } });
+    });
+    return found;
+  }
+
+  var ASK = function () { return L("অর্ডার করতে আপনার নাম, ফোন নম্বর আর পুরো ঠিকানা লিখে দিন।", "To place the order, please send your name, phone number and full address."); };
+  var DELIV = function () { return L("জি, কুরিয়ারে ঢাকাসহ অন্য জেলায় পাঠানো যায়। পাবনা শহরে ডেলিভারি চার্জ ৫০ টাকা, অন্য জায়গায় কুরিয়ার চার্জ ১২০ টাকা। ক্যাশ অন ডেলিভারিও আছে।", "Yes, we can send by courier to Dhaka and other districts. Delivery inside Pabna town is ৳50, and courier elsewhere is ৳120. Cash on delivery is available too."); };
+
+  async function replyQty(opts) {
+    var lines = cartItems().map(function (it) { return nm(it) + " " + fmt(cart[it.id]) + " " + KG() + " ৳" + fmt(cart[it.id] * it.price); }).join(", ");
+    var photo = opts && opts.photo && cart.sandesh ? L("ছবির মিষ্টিটা সন্দেশ। ", "The sweet in the photo is sandesh. ") : "";
+    var out = [L("জি, পারব। ", "Yes, we can. ") + photo + lines + L(", মোট ৳", ", total ৳") + fmt(cartTotal()) + "।",
+               L("আরও বেশি লাগলে (২০ কেজির উপরে) আগের দিন জানালে ভালো হয়।", "For more than 20 kg, please tell us a day ahead.")];
+    if (!asked) { out.push(ASK()); asked = true; }
+    awaiting = true; updateCart(); await aiSay(out);
+  }
+
+  async function askDetails() {
+    awaiting = true; asked = true;
+    await aiSay([L("জি! আপনার অর্ডার: ", "Sure! Your order: ") + cartText() + L(", মোট ৳", ", total ৳") + fmt(cartTotal()) + L(" (ডেলিভারি চার্জ আলাদা)।", " (delivery charge extra)."),
+                 ASK() + L(" পাবনা শহরে ডেলিভারি ৫০ টাকা, অন্য জায়গায় কুরিয়ার ১২০ টাকা।", " Delivery in Pabna town is ৳50, courier elsewhere is ৳120.")]);
+  }
+
+  async function createOrder(text) {
+    var name = text.split(/[,،]/)[0].trim();
+    if (!name || name.length > 28 || /[0-9০-৯]{5,}/.test(name)) name = L("গ্রাহক", "Customer");
+    var pabna = /পাবনা|pabna/i.test(text), ship = pabna ? SHIP.pabna : SHIP.courier;
+    var total = cartTotal() + ship, what = cartText() + " (" + (pabna ? L("পাবনা", "Pabna") : L("কুরিয়ার", "courier")) + ")";
+    var id = "o" + (++seq);
+    await aiSay([L("ধন্যবাদ " + name + "! " + (pabna ? "ঠিকানা পাবনায়, তাই আমাদের নিজস্ব ডেলিভারিতে যাবে।" : "ঠিকানা পাবনার বাইরে, তাই অর্ডারটি কুরিয়ারে যাবে।"),
+                    "Thank you " + name + "! " + (pabna ? "Your address is in Pabna, so we will deliver it ourselves." : "Your address is outside Pabna, so the order will go by courier.")),
+                 cartText() + L(", মোট ৳", ", total ৳") + fmt(total) + L(" (" + (pabna ? "ডেলিভারি" : "কুরিয়ার") + " চার্জ সহ)। অর্ডার কনফার্ম হয়েছে।", " including " + (pabna ? "delivery" : "courier") + " charge. Your order is confirmed.")]);
+    orders.unshift({ id: id, who: name, what: what, amt: total, st: "new", chat: true, pabna: pabna });
+    flt = "all"; renderBoard(id);
+    cart = {}; awaiting = false; asked = false; updateCart(); step = G().length;
+    if (window.matchMedia("(max-width: 700px)").matches) setTimeout(function () { document.querySelector(".board").scrollIntoView({ behavior: "smooth", block: "start" }); }, 700);
+  }
+
+  async function handleText(text, opts) {
+    var tx = text.trim(), short = tx.length < 30;
+    if (parseQty(tx)) { await replyQty(opts); return; }
+    if (awaiting && !/[?？]/.test(tx)) {
+      if (cartItems().length === 0) { awaiting = false; }
+      else if (tx.length >= 8) { await createOrder(tx); return; }
+      else { await aiSay([L("ঠিকানা সম্পূর্ণ লিখে দিন: নাম, ফোন নম্বর আর পুরো ঠিকানা।", "Please send the full details: name, phone number and full address.")]); return; }
+    }
+    if (short && /ধন্যবাদ|thanks|thank you/i.test(tx)) { await aiSay([L("আপনাকেও ধন্যবাদ!", "Thank you too!")]); return; }
+    if (short && (/^(hi|hello|hey)\b/i.test(tx) || /হ্যালো|হাই|সালাম/.test(tx))) { await aiSay([L("ওয়ালাইকুম আসসালাম! কী মিষ্টি লাগবে বলুন।", "Hello! Tell me which sweets you would like.")]); return; }
+    if (/কী কী|কি কি|মিষ্টি আছে|মেনু|তালিকা|menu|which sweets|what sweets|what do you have|price list/i.test(tx)) {
+      await aiSay([L("জি, আজকের মিষ্টি। সবগুলো স্টকে আছে। কেজি বাছাই করে যোগ করুন:", "Sure, today's sweets. All are in stock. Choose the kg and add:"), menuNode()]); return;
+    }
+    var hit = ITEMS.filter(function (it) { return it.rx.test(tx); })[0];
+    if (hit) {
+      await aiSay([L("জি, " + nm(hit) + " স্টকে আছে। দাম ৳" + fmt(hit.price) + "/কেজি। কত কেজি লাগবে?", nm(hit) + " is in stock. It is ৳" + fmt(hit.price) + "/kg. How many kg do you need?")]); return;
+    }
+    if (/ডেলিভারি|কুরিয়ার|courier|delivery|ক্যাশ|\bcod\b|cash|ঢাকা|dhaka|জেলা|district|চার্জ|charge|ঠিকানা|address|পাঠান/i.test(tx)) {
+      var out = [DELIV()];
+      if (cartItems().length && !asked) { out.push(ASK()); asked = true; awaiting = true; }
+      else if (!cartItems().length) out.push(L("কোন মিষ্টি কত কেজি লাগবে জানালে অর্ডার শুরু করতে পারি।", "Tell me which sweets and how many kg, and I can start the order."));
+      await aiSay(out); return;
+    }
+    if (/বেশি|বাল্ক|bulk|পাইকারি|বিয়ে|বিবাহ|wedding|party|অনেক|big order|large/i.test(tx)) {
+      await aiSay([L("জি, বেশি অর্ডারও নেওয়া যায়। ২০ কেজির উপরে হলে আগের দিন জানালে ভালো হয়।", "Yes, big orders are fine. For more than 20 kg, please tell us a day ahead."), L("কোন মিষ্টি কত কেজি লাগবে বলুন।", "Tell me which sweets and how many kg.")]); return;
+    }
+    if (/নিব|নেব|লাগবে|অর্ডার|order|want|need|buy|চাই/i.test(tx)) {
+      if (cartItems().length) await askDetails();
+      else await aiSay([L("জি, অর্ডার নিচ্ছি। মিষ্টি বাছাই করুন:", "Sure. Please pick your sweets:"), menuNode()]);
+      return;
+    }
+    $("alert-t").textContent = "“" + tx + "”"; $("alert").hidden = false;
+    await aiSay([L("এই প্রশ্নটার উত্তর আমি নিশ্চিত না। মালিককে জানিয়ে দিয়েছি, শীঘ্রই আপনাকে জানানো হবে।", "I am not sure about that. I have informed the owner, and you will hear back soon.")]);
+  }
+
+  /* ---------- guided suggestions ---------- */
+  function G() {
+    return lang === "bn" ? [
+      { preview: "কী কী মিষ্টি আছে? দই আছে? কেজি কত?", me: { text: "ভাইয়া, আজ কী কী মিষ্টি আছে? দই আছে? কেজি কত করে?" } },
+      { preview: "ছবিসহ: ৫ কেজি সন্দেশ + ২ কেজি দই, বেশি অর্ডার হবে?", me: { photo: true, text: "এই সন্দেশ ৫ কেজি আর মিষ্টি দই ২ কেজি লাগবে। এত বেশি দিতে পারবেন?" } },
+      { preview: "ভয়েস মেসেজ পাঠান (কুরিয়ারে ঢাকায় যাবে? ক্যাশ অন ডেলিভারি?)", me: { voice: true, dur: "0:04", transcript: "কুরিয়ারে ঢাকায় পাঠানো যাবে? ক্যাশ অন ডেলিভারি হবে?" } },
+      { preview: "নাম, ফোন ও ঠিকানা পাঠান", me: { text: "রাকিব হাসান, 01XXX-XXXXXX, বাড়ি ১২, রোড ৫, মিরপুর ১০, ঢাকা" }, prep: true }
+    ] : [
+      { preview: "Which sweets today? Yogurt? Price per kg?", me: { text: "Bhaiya, which sweets do you have today? Do you have yogurt? What is the price per kg?" } },
+      { preview: "With photo: 5 kg sandesh + 2 kg yogurt, big order OK?", me: { photo: true, text: "I need 5 kg of this sandesh and 2 kg sweet yogurt. Can you handle such a big order?" } },
+      { preview: "Send a voice message (courier to Dhaka? cash on delivery?)", me: { voice: true, dur: "0:04", transcript: "Can you send by courier to Dhaka? Is cash on delivery available?" } },
+      { preview: "Send name, phone and address", me: { text: "Rakib Hasan, 01XXX-XXXXXX, House 12, Road 5, Mirpur 10, Dhaka" }, prep: true }
+    ];
+  }
+
+  function setBusyUI() { chip.disabled = busy; $("sendbtn").disabled = busy; $("checkout").disabled = busy; }
+
+  function setChip() {
+    var s = G();
+    chip.textContent = "";
+    if (step < s.length) {
+      chip.appendChild(el("small", "", t("chip_send")));
+      chip.appendChild(document.createTextNode(s[step].preview));
+    } else {
+      chip.appendChild(el("small", "", t("chip_again")));
+      chip.appendChild(document.createTextNode(t("chip_done")));
+    }
+    chip.disabled = busy;
+  }
+
+  async function customerSend(spec, fn) {
+    if (busy) return;
+    busy = true; setBusyUI();
+    log.appendChild(meBubble(spec)); scrollDown();
+    await sleep(450);
+    try { await fn(); } finally { busy = false; setBusyUI(); setChip(); }
+  }
+
+  function guided() {
+    var s = G();
+    if (step >= s.length) { reset(); return; }
+    var cur = s[step]; step++;
+    customerSend(cur.me, function () {
+      if (cur.prep && !awaiting) { if (cartTotal() === 0) { cart = { sandesh: 5, doi: 2 }; } awaiting = true; asked = true; updateCart(); }
+      return handleText(cur.me.transcript || cur.me.text, { photo: cur.me.photo });
+    });
+  }
+
+  function reset() {
+    step = 0; busy = false; cart = {}; awaiting = false; asked = false; flt = "all"; seq = 0;
+    log.textContent = ""; $("alert").hidden = true; $("toast").hidden = true;
+    orders = t("samples").map(function (o) { return Object.assign({}, o); });
+    renderBoard(); updateCart(); setBusyUI(); setChip();
+    log.appendChild(el("div", "msg ai", L("আসসালামু আলাইকুম! পাবনা সুইটসে স্বাগতম। কীভাবে সাহায্য করতে পারি?", "Hello! Welcome to Pabna Sweets. How can I help you?")));
+  }
+
+  function setLang(l) { lang = l; applyText(); reset(); }
+  $("l-bn").addEventListener("click", function () { setLang("bn"); });
+  $("l-en").addEventListener("click", function () { setLang("en"); });
+  chip.addEventListener("click", guided);
+  $("composer").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("msg").value.trim();
+    if (!v || busy) return;
+    $("msg").value = "";
+    customerSend({ text: v }, function () { return handleText(v); });
+  });
+  $("checkout").addEventListener("click", function () {
+    if (busy || !cartItems().length) return;
+    customerSend({ text: L("অর্ডার করব: ", "I want to order: ") + cartText() }, askDetails);
+  });
+  log.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-step]"); if (!b) return;
+    var p = b.getAttribute("data-step").split(":"), id = p[0], d = parseInt(p[1], 10);
+    cart[id] = Math.max(0, Math.min(99, (cart[id] || 0) + d)); updateCart();
+  });
+  $("orders").addEventListener("click", function (e) { var b = e.target.closest("[data-adv]"); if (b) advance(b.getAttribute("data-adv")); });
+  $("filters").addEventListener("click", function (e) { var b = e.target.closest("[data-flt]"); if (b) { flt = b.getAttribute("data-flt"); renderBoard(); } });
+  $("alert-ok").addEventListener("click", function () { $("alert").hidden = true; });
+  $("toast-go").addEventListener("click", function () { document.querySelector(".phone").scrollIntoView({ behavior: "smooth", block: "start" }); });
+
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var txt = b.getAttribute("data-copy");
+      try { navigator.clipboard.writeText(txt).then(function () { flash(b); }, function () { flash(b); }); } catch (e) { flash(b); }
+    });
+  });
+  function flash(b) { b.textContent = t("copied"); setTimeout(function () { b.textContent = t("copy"); }, 1400); }
+
+  applyText(); reset();
+})();
+</script>
+
+</body>
+</html>
